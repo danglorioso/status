@@ -43,7 +43,9 @@ export function applyResults(previous, results, now = new Date()) {
 
     const open = incidents.find((i) => i.key === key && !i.end);
     if (state === "down" && !open) {
-      incidents.push({ id: `${key}-${Date.parse(at)}`, key, start: at, end: null, reason, alerted: false, recoveryAlerted: false });
+      // Checks are minutes apart, so the last good one bounds when the outage really began.
+      const lastUp = before?.state === "up" || before?.state === "slow" ? before.checkedAt : null;
+      incidents.push({ id: `${key}-${Date.parse(at)}`, key, lastUp, start: at, end: null, reason, alerted: false, recoveryAlerted: false });
     } else if ((state === "up" || state === "slow") && open) {
       open.end = iso;
     }

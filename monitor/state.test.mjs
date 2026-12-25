@@ -13,6 +13,7 @@ test("an outage opens once, stays open, and closes on recovery", () => {
   s = run(s, 10, { state: "down", reason: "HTTP 500" });
   assert.equal(s.incidents.length, 1);
   assert.equal(pendingAlerts(s).opened.length, 1);
+  assert.equal(s.incidents[0].lastUp, at(0).toISOString());
   s.incidents[0].alerted = true;
   assert.equal(pendingAlerts(s).opened.length, 0);
   s = run(s, 15, { state: "up", ms: 90 });
@@ -34,6 +35,11 @@ test("history is pruned to 24 hours of samples and 90 days of totals", () => {
   s = run(s, 90 * 1440, { state: "up", ms: 1 });
   assert.equal(s.monitors.a.recent.length, 1);
   assert.deepEqual(Object.keys(s.monitors.a.days), ["2026-04-10"]);
+});
+
+test("private detail never reaches the published history", () => {
+  const s = run(emptyState(), 0, { state: "down", reason: "x", detail: "KBOS169" });
+  assert.doesNotMatch(JSON.stringify(s), /KBOS169/);
 });
 
 test("removing a project ends its outage", () => {
@@ -71,7 +77,9 @@ test("probe outcomes against a real server", async (t) => {
   const ws = base.replace("http", "ws");
   assert.equal((await probe({ feeds: [`${ws}/challenge`, `${ws}/challenge`] })).state, "blocked");
   // One failure outranks an unverifiable sibling, and the reason names neither.
-  assert.deepEqual(await probe({ feeds: [`${ws}/challenge`, `${ws}/broken`] }), { state: "down", ms: null, reason: "One or more receivers are down" });
+  assert.deepEqual(await probe({ feeds: [`${ws}/challenge`, `${ws}/broken`] }), {
+    state: "down", ms: null, reason: "One or more receivers are down", detail: "LOCALHOST (HTTP 500)",
+  });
   assert.equal((await confirmedProbe({ url: `${base}/flaky` }, { waitMs: 1 })).state, "up");
   assert.equal((await confirmedProbe({ url: `${base}/broken` }, { waitMs: 1 })).state, "down");
 });

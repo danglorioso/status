@@ -49,7 +49,7 @@ function SystemCard({ project, lamp, monitor, range, now, lit, onFocus, onOpen }
                 </button>
             </h3>
             <p className="reading">
-                <span>{lamp === "up" && monitor?.ms ? `${monitor.ms} ms` : lampLabel(lamp)}</span>
+                <span className="state">{lamp === "up" && monitor?.ms ? `Go, ${monitor.ms} ms` : lampLabel(lamp)}</span>
                 <span>{percent}</span>
             </p>
             {lamp !== "planned" && (

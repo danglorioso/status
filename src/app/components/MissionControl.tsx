@@ -74,15 +74,17 @@ export default function MissionControl() {
     else if (stale) headline = "Checks have stalled";
     else if (data) headline = good.length === monitored.length ? `All ${good.length} systems are go` : `${good.length} of ${monitored.length} systems are go`;
 
+    const health = !data || stale ? "unknown" : down.length ? "down" : slow.length ? "slow" : "up";
+
     let summary = "";
     if (!data && failed) summary = "Current status can't be loaded right now. Please check back shortly.";
     else if (data && now) {
         const only = down.length === 1 ? data.monitors[down[0].key] : null;
         summary = [
             stale && age !== null ? `The last check ran ${duration(age)} ago, so what you see below may be out of date.` : "",
-            only ? `${down[0].short} has been down for ${duration(now - Date.parse(only.since))}.` : "",
+            only ? `${down[0].short}: down for ${duration(now - Date.parse(only.since))}.` : "",
             down.length > 1 ? `${list.format(down.map((p) => p.short))} are down.` : "",
-            slow.length ? `${list.format(slow.map((p) => p.short))} ${slow.length === 1 ? "is" : "are"} responding slowly.` : "",
+            slow.length ? `Responding slowly: ${list.format(slow.map((p) => p.short))}.` : "",
             blocked.length ? `${count(blocked.length, "system")} can't be verified.` : "",
             failed ? "The latest refresh failed." : "",
         ].filter(Boolean).join(" ") || "Every project is responding normally.";
@@ -105,7 +107,7 @@ export default function MissionControl() {
                     <img src="/monogram.svg" alt="Dan Glorioso, main site" width={56} height={38} />
                 </a>
                 <div role="status">
-                    <h1>{headline}</h1>
+                    <h1><span className="light" data-state={health} aria-hidden="true" />{headline}</h1>
                     <p>{summary}</p>
                 </div>
                 {age !== null && !stale && (

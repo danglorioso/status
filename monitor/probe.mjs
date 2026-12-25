@@ -77,10 +77,16 @@ async function probeFeed(url) {
   });
 }
 
-/** Reports a group as one system, without revealing which member failed. */
+/**
+ * Reports a group as one system. Which member failed goes only in `detail`, which is used in the
+ * private alert and must never be logged or published.
+ */
 async function probeFeeds(urls) {
   const results = await Promise.all(urls.map((url) => probeFeed(url).catch(() => down("Unreachable"))));
-  if (results.some((r) => r.state === "down")) return down("One or more receivers are down");
+  const detail = results
+    .flatMap((r, n) => (r.state === "down" ? [`${new URL(urls[n]).hostname.split(".")[0].toUpperCase()} (${r.reason})`] : []))
+    .join(", ");
+  if (detail) return { ...down("One or more receivers are down"), detail };
   if (results.some((r) => r.state === "blocked")) return { state: "blocked", ms: null, reason: "Automated checks are blocked" };
   return { state: "up", ms: Math.max(...results.map((r) => r.ms)), reason: null };
 }

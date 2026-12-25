@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Night shift in a control room: navy throughout, blue for healthy signals,
-   and orange kept for faults alone. */
+/* Night shift in a control room: navy throughout and blue for measurements.
+   Green means working and orange means a fault, and neither is used for anything else. */
 :root {
     --night: #0a1230;
     --panel: #121d44;
@@ -10,7 +10,7 @@
     --ink: #e9eeff;
     --ink-soft: #9aa9d8;
     --signal: #7da2ff;
-    --go: #3f69e0;
+    --go: #35d09a;
     --down: #ff7a59;
     --down-ink: #2a0b02;
     --slow: #ffc24b;
@@ -45,6 +45,10 @@ a:hover { text-decoration-color: currentColor; }
 .masthead img { filter: invert(1); }
 .masthead > div { flex: 1; min-width: 0; }
 .masthead h1 { font-size: clamp(1.625rem, 3.6vw, 2.625rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.light { display: inline-block; width: 0.42em; height: 0.42em; margin-right: 0.4em; vertical-align: 0.14em; border-radius: 50%; background: var(--blocked); }
+.light[data-state="up"] { background: var(--go); box-shadow: 0 0 0.5em rgb(53 208 154 / 0.7); }
+.light[data-state="slow"] { background: var(--slow); }
+.light[data-state="down"] { background: var(--down); box-shadow: 0 0 0.5em rgb(255 122 89 / 0.7); }
 .masthead p { margin-top: 0.4rem; color: var(--ink-soft); font-size: 0.9375rem; min-height: 1.55em; }
 .masthead .checked { align-self: end; flex: none; font-size: 0.875rem; }
 
@@ -81,6 +85,10 @@ a:hover { text-decoration-color: currentColor; }
 .card:is(:hover, [data-lit="true"]) { background: var(--panel-raised); --empty: #2e3f7c; }
 .card h3 button { font-weight: 500; text-align: left; }
 .reading { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--ink-soft); font-size: 0.8125rem; }
+.state::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.45rem; vertical-align: 0.05em; border-radius: 50%; background: var(--blocked); }
+.card[data-state="up"] .state::before { background: var(--go); }
+.card[data-state="slow"] .state::before { background: var(--slow); }
+.card[data-state="down"] .state::before { background: var(--down-ink); }
 .card svg { display: block; width: 100%; height: 1.875rem; margin: 0.5rem 0; overflow: visible; }
 .card svg path { fill: none; stroke: var(--signal); stroke-width: 1.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .card[data-state="slow"] .reading span:first-child { color: var(--slow); }

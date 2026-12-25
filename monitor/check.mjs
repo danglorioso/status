@@ -10,7 +10,10 @@ const file = process.argv[2];
 if (!file) throw new Error("Pass the path of the history file");
 
 const monitored = projects.filter((p) => !p.comingSoon);
-const nameOf = (key) => projects.find((p) => p.key === key)?.short ?? key;
+const find = (key) => {
+  const project = projects.find((p) => p.key === key);
+  return { name: project?.short ?? key, url: project?.url, detail: results.find((r) => r.key === key)?.detail };
+};
 
 const results = await Promise.all(
   monitored.map(async (p) => ({ key: p.key, ...(await confirmedProbe({ url: p.url, ...p.check })) })),
@@ -27,7 +30,7 @@ const save = () => writeFileSync(file, JSON.stringify(state));
 
 save();
 try {
-  await sendAlerts(state, nameOf);
+  await sendAlerts(state, find);
   if (process.env.TEST_ALERT === "true") await sendTestAlert();
 } catch (error) {
   // Keep the measurements. Unsent alerts stay pending and go out next run. The workflow

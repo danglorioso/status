@@ -1,5 +1,6 @@
 // Outage alerts, by email through Resend and by phone push through ntfy.
 // Each channel is on when its secrets are set.
+import { html, plainText } from "./email.mjs";
 import { duration, pendingAlerts } from "./state.mjs";
 
 const { NTFY_TOPIC, RESEND_API_KEY, ALERT_EMAIL, ALERT_FROM } = process.env;
@@ -16,22 +17,34 @@ async function post(service, url, body, headers = {}) {
   if (!res.ok) throw new Error(`${service} answered HTTP ${res.status}`);
 }
 
-const email = (title, message) =>
+const email = ({ title, tone, sections }) =>
   post(
     "Resend",
     "https://api.resend.com/emails",
-    { from: ALERT_FROM, to: [ALERT_EMAIL], subject: title, text: `${message}\n\n${PAGE}` },
+    {
+      from: ALERT_FROM,
+      to: [ALERT_EMAIL],
+      subject: `[Alert] ${title}`,
+      text: `${plainText(sections)}\n\nStatus page: ${PAGE}`,
+      html: html({ title, tone, sections, page: PAGE }),
+    },
     { authorization: `Bearer ${RESEND_API_KEY}` },
   );
 
-const push = (title, message, priority, tag) =>
-  post("ntfy", "https://ntfy.sh", { topic: NTFY_TOPIC, title, message, priority, tags: [tag], click: PAGE });
+const PUSH_STYLE = { down: [5, "rotating_light"], up: [3, "white_check_mark"], test: [3, "satellite"] };
+
+const push = ({ title, tone, sections }) => {
+  const [priority, tag] = PUSH_STYLE[tone];
+  return post("ntfy", "https://ntfy.sh", {
+    topic: NTFY_TOPIC, title, message: plainText(sections), priority, tags: [tag], click: PAGE,
+  });
+};
 
 /** Succeeds if any channel delivers, so one broken service neither hides an alert nor repeats it. */
-async function send(title, message, priority, tag) {
+async function send(alert) {
   const channels = [];
-  if (RESEND_API_KEY && ALERT_EMAIL && ALERT_FROM) channels.push(email(title, message));
-  if (NTFY_TOPIC) channels.push(push(title, message, priority, tag));
+  if (RESEND_API_KEY && ALERT_EMAIL && ALERT_FROM) channels.push(email(alert));
+  if (NTFY_TOPIC) channels.push(push(alert));
   if (!channels.length) throw new Error("No alert channel is set up");
 
   const failures = (await Promise.allSettled(channels)).filter((r) => r.status === "rejected").map((r) => r.reason.message);
@@ -39,22 +52,60 @@ async function send(title, message, priority, tag) {
   for (const failure of failures) console.error(`::warning::${failure}`);
 }
 
-/** Marks each outage only after its alert is sent, so anything that fails is retried on the next run. */
-export async function sendAlerts(state, nameOf) {
+const time = (iso) =>
+  new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
+  });
+
+const section = (heading, rows) => ({ heading, rows: rows.filter(([, value]) => value) });
+
+const outage = (i, project, now) =>
+  section(`Down: ${project.name}`, [
+    ["New status", "Down"],
+    ["Problem", i.reason],
+    ["Affected", project.detail],
+    ["Down since", time(i.start)],
+    ["Down for", duration(i.start, now)],
+    ["Last working check", i.lastUp && time(i.lastUp)],
+    ["Site", project.url],
+    ["Reference", i.id],
+  ]);
+
+const recovery = (i, project) =>
+  section(`Back up: ${project.name}`, [
+    ["New status", "Working"],
+    ["Was down for", duration(i.start, i.end)],
+    ["Went down", time(i.start)],
+    ["Recovered", time(i.end)],
+    ["Problem was", i.reason],
+    ["Site", project.url],
+    ["Reference", i.id],
+  ]);
+
+/**
+ * Marks each outage only after its alert is sent, so anything that fails is retried on the next run.
+ * `find` returns the { name, url, detail } of a project key. `detail` is private to the alert.
+ */
+export async function sendAlerts(state, find, now = new Date().toISOString()) {
   const { opened, recovered } = pendingAlerts(state);
 
   if (opened.length) {
-    const title = opened.length === 1 ? `${nameOf(opened[0].key)} is down` : `${opened.length} systems are down`;
-    await send(title, opened.map((i) => `${nameOf(i.key)}: ${i.reason}`).join("\n"), 5, "rotating_light");
+    const title = opened.length === 1 ? `Down: ${find(opened[0].key).name}` : `${opened.length} systems are down`;
+    await send({ title, tone: "down", sections: opened.map((i) => outage(i, find(i.key), now)) });
     for (const i of opened) i.alerted = true;
   }
 
   if (recovered.length) {
-    const title = recovered.length === 1 ? `${nameOf(recovered[0].key)} is back up` : `${recovered.length} systems are back up`;
-    const lines = recovered.map((i) => `${nameOf(i.key)} was down for ${duration(i.start, i.end)}`);
-    await send(title, lines.join("\n"), 3, "white_check_mark");
+    const title = recovered.length === 1 ? `Back up: ${find(recovered[0].key).name}` : `${recovered.length} systems are back up`;
+    await send({ title, tone: "up", sections: recovered.map((i) => recovery(i, find(i.key))) });
     for (const i of recovered) i.recoveryAlerted = true;
   }
 }
 
-export const sendTestAlert = () => send("Test alert", "Outage alerts are working. Nothing is down.", 3, "satellite");
+export const sendTestAlert = () =>
+  send({
+    title: "Test alert",
+    tone: "test",
+    sections: [section("Test alert", [["New status", "Nothing is down"], ["Sent", time(new Date().toISOString())]])],
+  });
