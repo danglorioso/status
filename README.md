@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# System status
 
-## Getting Started
+Mission control for my projects, at [status.danglorioso.com](https://status.danglorioso.com).
 
-First, run the development server:
+## How it works
+
+1. The [Monitor workflow](.github/workflows/monitor.yml) runs on GitHub Actions every 5 minutes (GitHub may start it late). It loads each project, checks the page contains the right text, and retries failures three times.
+2. Results go into `status.json` on the `status-data` branch, which always holds one commit: 24 hours of samples, 90 days of daily totals, and the outage list.
+3. The page is static. Browsers read `status.json` from GitHub, so viewing it runs no Vercel functions.
+4. When something goes down or recovers, the workflow sends an email through [Resend](https://resend.com) and a phone push through [ntfy](https://ntfy.sh). If neither can be sent, the run fails, and GitHub emails the owner.
+
+## Add a project
+
+Add it to [`src/app/data/projects.ts`](src/app/data/projects.ts). `check.expect` is text the page must contain. `check.asset` is an image on the same domain to load instead when Cloudflare challenges the monitor at the page. `check.feeds` lists `wss://` feeds reported as one system: up only if every feed sends data, and a failure never says which.
+
+## Alerts
+
+Set the secrets for one or both channels. Each command asks for the value.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Email
+gh secret set RESEND_API_KEY
+gh secret set ALERT_EMAIL     # where alerts go
+gh secret set ALERT_FROM      # an address on a domain verified in Resend
+
+# Phone push: install the ntfy app and subscribe to a long random topic name.
+# Treat it like a password, since anyone who knows it can read and send alerts.
+gh secret set NTFY_TOPIC
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Send a test with `gh workflow run monitor.yml -f test_alert=true`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Develop
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+npm test                                  # checker tests
+node monitor/check.mjs /tmp/status.json   # check everything once, sends nothing unless the secrets are set
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set `NEXT_PUBLIC_STATUS_URL` to preview the page with another data file.

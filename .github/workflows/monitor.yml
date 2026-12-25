@@ -1,0 +1,86 @@
+name: Monitor
+
+on:
+  schedule:
+    # Offset from :00, when GitHub's scheduler is busiest.
+    - cron: "3-59/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # publish status.json to the status-data branch
+  actions: write # keep the schedule from expiring
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Only a branch that truly does not exist may start a new history.
+      # Any other failure stops the run, so an error can never wipe the record.
+      - name: Load history
+        run: |
+          mkdir data
+          code=0
+          git ls-remote --exit-code --heads origin status-data > /dev/null || code=$?
+          if [ "$code" -eq 0 ]; then
+            git fetch --depth 1 origin status-data
+            git show FETCH_HEAD:status.json > data/status.json
+          elif [ "$code" -ne 2 ]; then
+            exit "$code"
+          fi
+
+      - name: Check every project
+        id: check
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          ALERT_FROM: ${{ secrets.ALERT_FROM }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_ALERT: ${{ inputs.test_alert }}
+        run: node monitor/check.mjs data/status.json
+
+      # The branch always holds a single commit, so the repository never grows.
+      # Its vercel.json stops Vercel from building a preview on every update.
+      - name: Publish history
+        run: |
+          cp monitor/data-branch.vercel.json data/vercel.json
+          cd data
+          git init -q -b status-data
+          git add status.json vercel.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update status"
+          for attempt in 1 2 3; do
+            git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+              push -q --force "https://github.com/$GITHUB_REPOSITORY.git" status-data && exit 0
+            sleep 5
+          done
+          exit 1
+        env:
+          TOKEN: ${{ github.token }}
+
+      # GitHub pauses schedules in quiet public repositories. Re-enabling resets the timer.
+      - name: Keep schedule active
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh workflow enable monitor.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Runs last, so the history is already saved. A failed run emails the owner.
+      - name: Report an unsent alert
+        if: steps.check.outputs.alert_failed == 'true'
+        run: exit 1

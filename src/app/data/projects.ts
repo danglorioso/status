@@ -1,9 +1,31 @@
-export const projects = [
+export interface Project {
+    key: string;
+    name: string;
+    /** Name used where space is tight. */
+    short: string;
+    url: string;
+    favicon?: string;
+    /** Shown on the page but not monitored. */
+    comingSoon?: boolean;
+    description?: string;
+    links?: { label: string; url: string }[];
+    check?: {
+        /** Text the page must contain to count as up. */
+        expect?: string;
+        /** Image on the same domain to load when Cloudflare challenges the monitor at the page itself. */
+        asset?: string;
+        /** Live feeds to check instead of `url`. All must send data. Failures never say which one. */
+        feeds?: string[];
+    };
+}
+
+export const projects: Project[] = [
     {
         name: 'DG Portfolio',
         url: 'https://danglorioso.com/',
-        vercelProject: 'danglorioso.com',
         key: 'portfolio',
+        short: 'Portfolio',
+        check: { expect: 'Dan Glorioso' },
         favicon: 'https://danglorioso.com/favicon.svg',
         description: 'My personal portfolio website showcasing my projects, skills, and experience. Built in Astro.',
         links: [
@@ -14,8 +36,9 @@ export const projects = [
     {
         name: 'Demo Playground',
         url: 'https://demo.danglorioso.com',
-        vercelProject: 'demo',
         key: 'demo',
+        short: 'Demo Playground',
+        check: { expect: 'Dan Glorioso' },
         favicon: 'https://demo.danglorioso.com/favicon.svg',
         description: 'A collection of interactive demos for me to experiment with new web technologies I\'ve discovered.',
         links: [
@@ -23,11 +46,12 @@ export const projects = [
             { label: 'Source Code', url: 'https://github.com/danglorioso/demo' }
         ]
     },
-        {
+    {
         name: 'Under 30 VSCode Extension',
         url: 'https://danglorioso.com/under-30',
-        vercelProject: 'danglorioso.com',
         key: 'under-30',
+        short: 'Under 30',
+        check: { expect: 'itemName=DanGlorioso.under-30' },
         favicon: 'https://danglorioso.gallerycdn.vsassets.io/extensions/danglorioso/under-30/1.1.1/1736747102401/Microsoft.VisualStudio.Services.Icons.Default',
         description: 'A VSCode extension that helps developers maintain good coding standards by limiting function lengths to set thresholds.',
         links: [
@@ -38,8 +62,9 @@ export const projects = [
     {
         name: 'Header Hero VSCode Extension',
         url: 'https://danglorioso.com/header-hero',
-        vercelProject: 'danglorioso.com',
         key: 'header-hero',
+        short: 'Header Hero',
+        check: { expect: 'itemName=DanGlorioso.header-hero' },
         favicon: 'https://danglorioso.gallerycdn.vsassets.io/extensions/danglorioso/header-hero/1.0.2/1722298594849/Microsoft.VisualStudio.Services.Icons.Default',
         description: 'A VSCode extension that automatically generates smart and customizable headers for your code files with various styles.',
         links: [
@@ -50,8 +75,9 @@ export const projects = [
     {
         name: 'METAR Decoder',
         url: 'https://metar.danglorioso.com',
-        vercelProject: 'metar-decoder',
         key: 'metar',
+        short: 'METAR Decoder',
+        check: { expect: 'METAR' },
         favicon: 'https://metar.danglorioso.com/favicon.ico',
         description: 'Aviation weather tool that decodes METAR reports into human-readable format with hover-over tooltips.',
         links: [
@@ -61,8 +87,9 @@ export const projects = [
     {
         name: 'ParkQuest - National Park Tracker',
         url: 'https://parkquest.danglorioso.com',
-        vercelProject: 'parkquest',
         key: 'parkquest',
+        short: 'ParkQuest',
+        check: { expect: 'ParkQuest' },
         favicon: 'https://parkquest.danglorioso.com/favicon.ico',
         description: 'A web app for tracking the US National Parks you\'ve visited.',
         links: [
@@ -73,8 +100,9 @@ export const projects = [
     {
         name: 'ADS-B Live Flight Map',
         url: 'https://flights.danglorioso.com',
-        vercelProject: 'adsb-map',
         key: 'flights',
+        short: 'Flight Map',
+        check: { expect: 'ADS-B' },
         favicon: 'https://flights.danglorioso.com/favicon.ico',
         description: 'A self-hosted real-time ADS-B flight tracking system that runs on a Raspberry Pi, decodes aircraft broadcast signals, and streams live telemetry data to a browser-based interactive map via WebSocket.',
         links: [
@@ -83,10 +111,22 @@ export const projects = [
         ]
     },
     {
+        name: 'Flight Receivers',
+        url: 'https://flights.danglorioso.com',
+        key: 'receivers',
+        short: 'Flight Receivers',
+        check: { feeds: ['wss://kaye1.danglorioso.com', 'wss://kbos169.danglorioso.com'] },
+        description: 'Receivers that stream live aircraft positions to the flight map. Counts as up only when all of them are sending data.',
+        links: [
+            { label: 'View Live Map', url: 'https://flights.danglorioso.com' }
+        ]
+    },
+    {
         name: 'Logbook - Digital Flight Simulator Log',
         url: 'https://logbook.danglorioso.com',
-        vercelProject: 'logbook',
         key: 'logbook',
+        short: 'Logbook',
+        check: { expect: 'Logbook' },
         favicon: 'https://logbook.danglorioso.com/favicon.ico',
         description: 'A social network for flight sim enthusiasts to share their flights with other pilots',
         links: [
@@ -98,8 +138,9 @@ export const projects = [
     {
         name: 'Scott Glorioso Site',
         url: 'https://scottglorioso.com',
-        vercelProject: 'scottglorioso.com',
         key: 'scott',
+        short: 'Scott Glorioso',
+        check: { asset: '/favicon.ico', expect: 'Scott Glorioso' },
         favicon: 'https://scottglorioso.com/favicon.ico',
         description: 'Professional musician website featuring album, song, and performance details with a modern, scalable design.',
         links: [
@@ -108,20 +149,22 @@ export const projects = [
     },
     {
         name: 'Comedy on the Loose Site',
-        url: 'https://cotl.danglorioso.com',
-        vercelProject: 'comedyontheloose',
+        url: 'https://comedyontheloose.com',
         key: 'cotl',
-        favicon: 'https://cotl.danglorioso.com/favicon.ico',
+        short: 'Comedy on the Loose',
+        check: { asset: '/favicon.ico', expect: 'Comedy on the Loose' },
+        favicon: 'https://comedyontheloose.com/favicon.ico',
         description: 'Official website for sketch comedy TV show Comedy on the Loose, featuring episode links, sketches, and airing schedules.',
         links: [
-            { label: 'Visit COTL', url: 'https://cotl.danglorioso.com/' }
+            { label: 'Visit COTL', url: 'https://comedyontheloose.com' }
         ]
     },
     {
         name: 'Headers',
         url: 'https://headers.danglorioso.com',
-        vercelProject: 'headers',
         key: 'headers',
+        short: 'Headers',
+        check: { expect: 'Header Templates' },
         favicon: 'https://headers.danglorioso.com/favicon.ico',
         description: 'A collection of copy-and-paste-ready documentation templates from my VSCode Extension: Header Hero.',
         links: [
@@ -131,8 +174,8 @@ export const projects = [
     {
         name: 'Plane Compare',
         url: 'https://planes.danglorioso.com',
-        vercelProject: 'plane-compare',
         key: 'planes',
+        short: 'Plane Compare',
         favicon: 'https://planes.danglorioso.com/favicon.ico',
         comingSoon: true,
         description: 'Comprehensive aircraft comparison tool to compare specifications, performance, and features of different aircraft models.',
@@ -145,8 +188,9 @@ export const projects = [
     {
         name: 'Track Record Upload',
         url: 'https://track.danglorioso.com',
-        vercelProject: 'track-records-upload',
         key: 'track',
+        short: 'Track Records',
+        check: { expect: 'Track Results' },
         favicon: 'https://track.danglorioso.com/favicon.ico',
         description: 'A smart web application that automatically detects, parses, and standardizes track meet results into clean CSV reports for data analysis.',
         links: [
@@ -156,8 +200,9 @@ export const projects = [
     {
         name: 'Lyrics - Hooked On',
         url: 'https://lyrics.danglorioso.com',
-        vercelProject: 'lyrics',
         key: 'lyrics',
+        short: 'Lyrics',
+        check: { expect: 'Lyric Search' },
         favicon: 'https://lyrics.danglorioso.com/favicon.ico',
         description: 'Lyric search tool that lets you select an artist and search for specific keywords across their entire discography.',
         links: [
@@ -165,10 +210,10 @@ export const projects = [
         ]
     },
     {
-        name: 'Depature Board',
+        name: 'Departure Board',
         url: 'https://board.danglorioso.com',
-        vercelProject: 'departure-board',
         key: 'board',
+        short: 'Departure Board',
         favicon: 'https://board.danglorioso.com/favicon.ico',
         comingSoon: true,
         description: 'Real-time flight departure board displaying live airport information.',
@@ -181,8 +226,9 @@ export const projects = [
     {
         name: 'Dan\'s Pictures',
         url: 'https://pics.danglorioso.com',
-        vercelProject: 'pics',
         key: 'pics',
+        short: 'Pictures',
+        check: { expect: 'Dan Glorioso' },
         favicon: 'https://pics.danglorioso.com/favicon.ico',
         description: 'Personal photography portfolio showcasing my work, complete with Exif metadata.',
         links: [
@@ -192,8 +238,9 @@ export const projects = [
     {
         name: 'Tailwind Color Matcher',
         url: 'https://colors.danglorioso.com',
-        vercelProject: 'colors',
         key: 'colors',
+        short: 'Color Matcher',
+        check: { expect: 'Tailwind Color Match' },
         favicon: 'https://colors.danglorioso.com/_app/immutable/assets/favicon.798REKe6.svg',
         description: 'A tool for finding and matching Tailwind CSS colors using CIELAB ΔE* distance metrics.',
         links: [
@@ -203,8 +250,9 @@ export const projects = [
     {
         name: 'Status Page',
         url: 'https://status.danglorioso.com',
-        vercelProject: 'status',
         key: 'status',
+        short: 'Status Page',
+        check: { expect: 'System Status' },
         favicon: 'https://status.danglorioso.com/favicon.ico',
         description: 'Real-time status monitoring dashboard for all my projects and services.',
         links: [
