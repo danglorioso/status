@@ -13,6 +13,18 @@ Mission control for my projects, at [status.danglorioso.com](https://status.dang
 
 Add it to [`src/app/data/projects.ts`](src/app/data/projects.ts). `check.expect` is text the page must contain. `check.asset` is an image on the same domain to load instead when Cloudflare challenges the monitor at the page. `check.feeds` lists `wss://` feeds reported as one system: up only if every feed sends data, and a failure never says which.
 
+## Trigger
+
+GitHub's scheduler can be late or skip runs, so a small Cloudflare Worker in [`trigger`](trigger) starts the workflow every 5 minutes. It needs a fine-grained GitHub token limited to this repository, with read and write access to Actions only.
+
+```bash
+cd trigger
+npx wrangler deploy
+npx wrangler secret put GITHUB_TOKEN
+```
+
+Replace the token before it expires. Until then GitHub's own schedule stays on as a fallback.
+
 ## Alerts
 
 Set the secrets for one or both channels. Each command asks for the value.
