@@ -40,7 +40,7 @@ gh secret set ALERT_FROM      # an address on a domain verified in Resend
 gh secret set NTFY_TOPIC
 ```
 
-Send a test with `gh workflow run monitor.yml -f test_alert=true`.
+Send a sample outage alert with `gh workflow run monitor.yml -f test_alert=true`.
 
 ## Develop
 

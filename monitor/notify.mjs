@@ -103,9 +103,14 @@ export async function sendAlerts(state, find, now = new Date().toISOString()) {
   }
 }
 
-export const sendTestAlert = () =>
-  send({
-    title: "Test alert",
-    tone: "test",
-    sections: [section("Test alert", [["New status", "Nothing is down"], ["Sent", time(new Date().toISOString())]])],
+/** Sends a made-up outage in the real layout, clearly labelled as a sample. Nothing is recorded. */
+export function sendTestAlert(now = new Date()) {
+  const ago = (minutes) => new Date(now.getTime() - minutes * 60_000).toISOString();
+  const sample = { id: "sample", reason: "Sample only: HTTP 503", start: ago(12), lastUp: ago(17) };
+  const project = { name: "Sample Project", url: PAGE, detail: "Sample only: nothing is really down" };
+  return send({
+    title: "Sample outage, nothing is down",
+    tone: "down",
+    sections: [outage(sample, project, now.toISOString())],
   });
+}

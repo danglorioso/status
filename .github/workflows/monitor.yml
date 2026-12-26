@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       test_alert:
-        description: Send a test alert
+        description: Send a sample outage alert
         type: boolean
         default: false
 
