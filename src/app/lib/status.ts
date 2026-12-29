@@ -49,10 +49,13 @@ export type Range = "24h" | "90d";
 
 export interface Bucket {
     label: string;
+    /** Checks that passed, including slow ones. */
     good: number;
+    slow: number;
     down: number;
     blocked: number;
-    ms: number | null;
+    msTotal: number;
+    msCount: number;
 }
 
 const DAY_MS = 86_400_000;
@@ -61,7 +64,7 @@ const SLOTS = 48;
 const dayLabel = (day: string) =>
     new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export const clock = (ms: number) =>
+const clock = (ms: number) =>
     new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export function buckets(monitor: Monitor | undefined, range: Range, now: number): Bucket[] {
@@ -72,9 +75,11 @@ export function buckets(monitor: Monitor | undefined, range: Range, now: number)
             return {
                 label: dayLabel(day),
                 good: d ? d.up + d.slow : 0,
+                slow: d?.slow ?? 0,
                 down: d?.down ?? 0,
                 blocked: d?.blocked ?? 0,
-                ms: d?.msCount ? Math.round(d.msTotal / d.msCount) : null,
+                msTotal: d?.msTotal ?? 0,
+                msCount: d?.msCount ?? 0,
             };
         });
     }
@@ -83,32 +88,34 @@ export function buckets(monitor: Monitor | undefined, range: Range, now: number)
     const end = Math.ceil(now / size) * size;
     const slots = Array.from({ length: SLOTS }, (_, i) => {
         const from = end - (SLOTS - i) * size;
-        return { label: `${clock(from)} to ${clock(from + size)}`, good: 0, down: 0, blocked: 0, total: 0, timed: 0 };
+        return { label: `${clock(from)} to ${clock(from + size)}`, good: 0, slow: 0, down: 0, blocked: 0, msTotal: 0, msCount: 0 };
     });
     for (const [t, ms, state] of monitor?.recent ?? []) {
         const slot = slots[Math.floor((t * 1000 - (end - DAY_MS)) / size)];
         if (!slot) continue;
         slot[state === "down" || state === "blocked" ? state : "good"] += 1;
+        if (state === "slow") slot.slow += 1;
         if (ms !== null && state !== "down") {
-            slot.total += ms;
-            slot.timed += 1;
+            slot.msTotal += ms;
+            slot.msCount += 1;
         }
     }
-    return slots.map(({ total, timed, ...slot }) => ({ ...slot, ms: timed ? Math.round(total / timed) : null }));
+    return slots;
 }
 
-/** Joins neighbouring buckets so a long range fits a small card. */
+/** Joins neighbouring buckets so a long range fits one row. */
 export function condense(list: Bucket[], size: number): Bucket[] {
     return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => {
         const group = list.slice(i * size, (i + 1) * size);
         const sum = (pick: (b: Bucket) => number) => group.reduce((n, b) => n + pick(b), 0);
-        const timed = group.filter((b) => b.ms !== null);
         return {
             label: `${group[0].label} to ${group[group.length - 1].label}`,
             good: sum((b) => b.good),
+            slow: sum((b) => b.slow),
             down: sum((b) => b.down),
             blocked: sum((b) => b.blocked),
-            ms: timed.length ? Math.round(sum((b) => b.ms ?? 0) / timed.length) : null,
+            msTotal: sum((b) => b.msTotal),
+            msCount: sum((b) => b.msCount),
         };
     });
 }
@@ -134,33 +141,3 @@ export function duration(ms: number): string {
 
 export const dateTime = (iso: string) =>
     new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-export const DAY_S = 86_400;
-/** A longer silence than this is drawn as a gap, not a line. */
-const GAP_S = 3_600;
-
-export interface Point {
-    t: number;
-    ms: number;
-}
-
-export const timed = (monitor?: Monitor): Point[] =>
-    (monitor?.recent ?? []).flatMap(([t, ms, state]) => (ms !== null && state !== "down" ? [{ t, ms }] : []));
-
-export function axisTop(max: number): number {
-    const step = 10 ** Math.floor(Math.log10(Math.max(max, 1)));
-    return [1, 2, 5, 10].map((n) => n * step).find((n) => n >= max) ?? max;
-}
-
-/** SVG path for the last 24 hours. Values above `top` are held at the edge. */
-export function linePath(points: Point[], now: number, top: number, w: number, h: number): string {
-    const start = now / 1000 - DAY_S;
-    return points
-        .map((p, i) => {
-            const x = Math.max(0, ((p.t - start) / DAY_S) * w).toFixed(1);
-            const y = (h - Math.min(1, p.ms / top) * h).toFixed(1);
-            // The zero-length "h0" makes a point with no neighbours show as a dot.
-            return i && p.t - points[i - 1].t < GAP_S ? `L${x} ${y}` : `M${x} ${y}h0`;
-        })
-        .join("");
-}

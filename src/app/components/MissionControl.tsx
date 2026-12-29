@@ -3,14 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { projects, type Project } from "../data/projects";
 import { DATA_URL, STALE_MS, dateTime, duration, type Range, type StatusFile } from "../lib/status";
-import Detail from "./Detail";
-import Overview from "./Overview";
-import SystemCard from "./SystemCard";
+import ServiceRow from "./ServiceRow";
 
 const REFRESH_MS = 150_000;
 
 const LAMPS = {
-    up: "Go",
+    up: "Working",
     slow: "Slow",
     down: "Down",
     blocked: "Can't verify",
@@ -30,8 +28,6 @@ export default function MissionControl() {
     const [failed, setFailed] = useState(false);
     const [now, setNow] = useState<number | null>(null);
     const [range, setRange] = useState<Range>("24h");
-    const [focus, setFocus] = useState<string | null>(null);
-    const [selected, setSelected] = useState<Project | null>(null);
 
     const load = useCallback(async () => {
         try {
@@ -115,8 +111,6 @@ export default function MissionControl() {
                 )}
             </header>
 
-            <Overview projects={monitored} data={data} now={now} focus={focus} onFocus={setFocus} />
-
             <section aria-labelledby="systems">
                 <div className="section-head">
                     <h2 id="systems">Systems</h2>
@@ -128,24 +122,22 @@ export default function MissionControl() {
                         ))}
                     </div>
                 </div>
-                <div className={`cards${stale ? " is-stale" : ""}`}>
+                <ul className={`services${stale ? " is-stale" : ""}`}>
                     {ordered.map((p) => (
-                        <SystemCard
+                        <ServiceRow
                             key={p.key}
                             project={p}
                             lamp={lampOf(p)}
                             monitor={data?.monitors[p.key]}
                             range={range}
                             now={now}
-                            lit={focus === p.key}
-                            onFocus={setFocus}
-                            onOpen={setSelected}
                         />
                     ))}
-                </div>
+                </ul>
                 <ul className="legend">
-                    <li data-key="good">Responding</li>
-                    <li data-key="down">Down, by share of checks</li>
+                    <li data-key="good">Working</li>
+                    <li data-key="warn">Slow or some failures</li>
+                    <li data-key="down">Down</li>
                     <li data-key="blocked">Can&apos;t verify</li>
                     <li data-key="none">No checks</li>
                 </ul>
@@ -185,16 +177,6 @@ export default function MissionControl() {
                     <a href="https://danglorioso.com/linkedin">LinkedIn</a>
                 </nav>
             </footer>
-
-            {selected && (
-                <Detail
-                    project={selected}
-                    lamp={lampOf(selected)}
-                    monitor={data?.monitors[selected.key]}
-                    now={now ?? Date.now()}
-                    onClose={() => setSelected(null)}
-                />
-            )}
         </main>
     );
 }

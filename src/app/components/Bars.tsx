@@ -1,24 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { uptime, type Bucket } from "../lib/status";
 
 function describe(b: Bucket): string {
     const total = b.good + b.down;
-    if (total) return b.down ? `${b.down} of ${total} checks failed` : `All ${total} checks passed`;
-    return b.blocked ? "Couldn't verify" : "No checks";
+    if (!total) return b.blocked ? "Couldn't verify" : "No checks";
+    if (b.down) return `${b.down} of ${total} checks failed`;
+    return b.slow ? `${b.slow} of ${total} checks were slow` : `All ${total} checks passed`;
 }
 
-function Bar({ bucket }: { bucket: Bucket }) {
-    const total = bucket.good + bucket.down;
-    if (!total) return <span className="bar" data-kind={bucket.blocked ? "blocked" : "none"} />;
-    // A brief outage still has to be visible, so its share never draws below 40%.
-    const share = bucket.down ? Math.max(40, (bucket.down / total) * 100) : 0;
-    return (
-        <span className="bar" data-kind="good">
-            {share > 0 && <span className="bar-down" style={{ height: `${share}%` }} />}
-        </span>
-    );
+function kind(b: Bucket): string {
+    const total = b.good + b.down;
+    if (!total) return b.blocked ? "blocked" : "none";
+    if (b.down >= total / 2) return "down";
+    // Any failure shows. One slow reply among a day of checks is noise.
+    return b.down || b.slow >= total / 10 ? "warn" : "good";
 }
 
 export default function Bars({ name, list }: { name: string; list: Bucket[] }) {
@@ -38,12 +35,14 @@ export default function Bars({ name, list }: { name: string; list: Bucket[] }) {
             }}
             onPointerLeave={() => setActive(null)}
         >
-            {list.map((b, i) => <Bar key={i} bucket={b} />)}
-            {hovered && (
-                <span className="tip">
+            {list.map((b, i) => <span key={i} className="bar" data-kind={kind(b)} />)}
+            {hovered && active !== null && (
+                <span className="tip" style={{ "--x": `${((active + 0.5) / list.length) * 100}%` } as CSSProperties}>
                     <strong>{describe(hovered)}</strong>
                     <span>{hovered.label}</span>
-                    {hovered.ms !== null && <span>{hovered.ms} ms average</span>}
+                    {hovered.msCount > 0 && (
+                        <span>{Math.round(hovered.msTotal / hovered.msCount).toLocaleString("en-US")} ms average</span>
+                    )}
                 </span>
             )}
         </div>
