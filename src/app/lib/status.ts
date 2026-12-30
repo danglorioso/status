@@ -85,7 +85,11 @@ export function buckets(monitor: Monitor | undefined, range: Range, now: number)
     }
 
     const size = DAY_MS / SLOTS;
-    const end = Math.ceil(now / size) * size;
+    // A period that has just begun has no check yet. Leave it out until it does, since a blank
+    // looks like a fault. Any older period without checks still shows as blank.
+    const current = Math.floor(now / size) * size;
+    const checked = monitor?.recent.some(([t]) => t * 1000 >= current);
+    const end = checked ? current + size : current;
     const slots = Array.from({ length: SLOTS }, (_, i) => {
         const from = end - (SLOTS - i) * size;
         return { label: `${clock(from)} to ${clock(from + size)}`, good: 0, slow: 0, down: 0, blocked: 0, msTotal: 0, msCount: 0 };

@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "test": "node --test monitor/*.test.mjs"
+    "test": "node --test monitor/*.test.mjs src/app/lib/*.test.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
