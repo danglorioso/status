@@ -108,6 +108,8 @@ a:hover { text-decoration-color: currentColor; }
     left: var(--x);
     z-index: 5;
     transform: translateX(-50%);
+    /* Its own layer. Otherwise browsers can leave traces of its border behind as it moves. */
+    will-change: transform;
     display: grid;
     width: max-content;
     padding: 0.5rem 0.75rem;
