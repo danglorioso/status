@@ -12,9 +12,11 @@ interface ServiceRowProps {
     monitor?: Monitor;
     range: Range;
     now: number | null;
+    /** True until the first data arrives. */
+    loading: boolean;
 }
 
-function ServiceRow({ project, lamp, monitor, range, now }: ServiceRowProps) {
+function ServiceRow({ project, lamp, monitor, range, now, loading }: ServiceRowProps) {
     const every = project.check?.every;
     const { bars, percent } = useMemo(() => {
         if (!now) return { bars: [], percent: null };
@@ -39,12 +41,24 @@ function ServiceRow({ project, lamp, monitor, range, now }: ServiceRowProps) {
                         <a href={project.url} target="_blank" rel="noopener noreferrer">{project.short}</a>
                     ))}
                 </Heading>
-                <p className="state">{lampLabel(lamp)}{downFor}{ms}</p>
+                {loading && !planned ? (
+                    <p className="loading-state" aria-hidden="true"><span className="skeleton" /></p>
+                ) : (
+                    <p className="state">{lampLabel(lamp)}{downFor}{ms}</p>
+                )}
             </div>
-            {!planned && (
+            {!planned && loading && (
+                <>
+                    <div className="bars is-loading" aria-hidden="true">
+                        {Array.from({ length: (every ?? 0) > 30 ? 24 : 48 }, (_, i) => <span key={i} className="bar" />)}
+                    </div>
+                    <p className="percent" aria-hidden="true"><span className="skeleton" /></p>
+                </>
+            )}
+            {!planned && !loading && (
                 <>
                     <Bars name={project.short} list={bars} />
-                    <p className="percent">{percent ?? "No data"}</p>
+                    <p className="percent">{monitor && (percent ?? "No data")}</p>
                 </>
             )}
         </li>

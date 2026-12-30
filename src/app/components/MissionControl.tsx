@@ -102,8 +102,9 @@ export default function MissionControl() {
         [data],
     );
 
+    const loading = !data && !failed;
     const row = (p: Project) => (
-        <ServiceRow key={p.key} project={p} lamp={lampOf(p)} monitor={data?.monitors[p.key]} range={range} now={now} />
+        <ServiceRow key={p.key} project={p} lamp={lampOf(p)} monitor={data?.monitors[p.key]} range={range} now={now} loading={loading} />
     );
 
     return (
@@ -115,8 +116,9 @@ export default function MissionControl() {
                 </a>
                 <div role="status">
                     <h1><span className="light" data-state={health} aria-hidden="true" />{headline}</h1>
-                    <p>{summary}</p>
+                    <p>{loading ? <span className="skeleton" aria-hidden="true" /> : summary}</p>
                 </div>
+                {loading && <p className="checked" aria-hidden="true"><span className="skeleton" /></p>}
                 {age !== null && !stale && (
                     <p className="checked">Checked {age < 60_000 ? "just now" : `${duration(age)} ago`}</p>
                 )}
@@ -133,7 +135,7 @@ export default function MissionControl() {
                         ))}
                     </div>
                 </div>
-                <ul className={`services${stale ? " is-stale" : ""}`}>
+                <ul className={`services${stale ? " is-stale" : ""}`} aria-busy={loading}>
                     {sections.map(([first, ...rest]) => first.group ? (
                         <li key={first.group} className="group">
                             <h3><a href={first.url} target="_blank" rel="noopener noreferrer">{first.group}</a></h3>

@@ -124,6 +124,18 @@ a:hover { text-decoration-color: currentColor; }
 .tip strong { font-weight: 600; }
 .tip span { color: var(--ink-soft); }
 
+/* Stands in for each reading until the first data arrives */
+.skeleton { display: inline-block; width: 6.5rem; height: 0.7em; border-radius: 4px; background: var(--edge); }
+.percent .skeleton { width: 2.75rem; }
+.masthead .skeleton { width: 9rem; }
+.loading-state { font-size: 0.8125rem; }
+.bars.is-loading { cursor: default; }
+.bars.is-loading .bar::before { background: var(--edge); }
+@media (prefers-reduced-motion: no-preference) {
+    .skeleton, .bars.is-loading { animation: pulse 1.4s ease-in-out infinite alternate; }
+}
+@keyframes pulse { to { opacity: 0.45; } }
+
 .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin-top: 1rem; color: var(--ink-soft); font-size: 0.75rem; }
 .legend li { display: flex; align-items: center; gap: 0.45rem; }
 .legend li::before { content: ""; width: 0.4rem; height: 0.75rem; border-radius: 1.5px; background: var(--empty); }
