@@ -31,15 +31,16 @@ beforeEach(() => {
 const incident = (key) => ({
   id: `${key}-1`, key, start: "2026-01-10T00:00:00Z", end: null, reason: "HTTP 500", alerted: false, recoveryAlerted: false,
 });
+const soon = "2026-01-10T00:10:00Z";
 const name = (key) => ({ name: key.toUpperCase(), url: `https://${key}.example.com` });
 
 test("one push when a system goes down, one when it recovers, no repeats", async () => {
   const state = { incidents: [incident("a")] };
-  await sendAlerts(state, name);
-  await sendAlerts(state, name);
+  await sendAlerts(state, name, soon);
+  await sendAlerts(state, name, soon);
   state.incidents[0].end = "2026-01-10T00:10:00Z";
-  await sendAlerts(state, name);
-  await sendAlerts(state, name);
+  await sendAlerts(state, name, soon);
+  await sendAlerts(state, name, soon);
   assert.deepEqual(sent.map((s) => s.title), ["Down: A", "Back up: A"]);
   assert.equal(sent[1].message, [
     "Back up: A", "New status: Working", "Was down for: 10 min", "Went down: Fri, Jan 9, 7:00:00 PM EST",
@@ -47,6 +48,15 @@ test("one push when a system goes down, one when it recovers, no repeats", async
   ].join("\n"));
   assert.deepEqual(emails.map((e) => e.subject), ["[Alert] Down: A", "[Alert] Back up: A"]);
   assert.deepEqual(emails[0].to, ["me@example.com"]);
+});
+
+test("an outage that lasts is mentioned again once a day", async () => {
+  const state = { incidents: [{ ...incident("a"), alerted: true }] };
+  for (const now of ["2026-01-10T23:55:00Z", "2026-01-11T00:00:00Z", "2026-01-11T00:05:00Z", "2026-01-12T00:00:00Z"]) {
+    await sendAlerts(state, name, now);
+  }
+  assert.deepEqual(emails.map((e) => e.subject), ["[Alert] Still down: A", "[Alert] Still down: A"]);
+  assert.match(emails[1].text, /Down for: 2 d/);
 });
 
 test("simultaneous outages share one push", async () => {
@@ -57,17 +67,17 @@ test("simultaneous outages share one push", async () => {
 test("one broken channel does not stop or repeat the other", async () => {
   const state = { incidents: [incident("a")] };
   emailOnline = false;
-  await sendAlerts(state, name);
-  await sendAlerts(state, name);
+  await sendAlerts(state, name, soon);
+  await sendAlerts(state, name, soon);
   assert.equal(sent.length, 1);
 });
 
 test("an alert that no channel delivers is retried", async () => {
   const state = { incidents: [incident("a")] };
   online = emailOnline = false;
-  await assert.rejects(sendAlerts(state, name));
+  await assert.rejects(sendAlerts(state, name, soon));
   online = true;
-  await sendAlerts(state, name);
+  await sendAlerts(state, name, soon);
   assert.equal(sent.length, 1);
 });
 

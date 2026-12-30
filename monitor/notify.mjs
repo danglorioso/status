@@ -88,12 +88,18 @@ const recovery = (i, project) =>
  * `find` returns the { name, url, detail } of a project key. `detail` is private to the alert.
  */
 export async function sendAlerts(state, find, now = new Date().toISOString()) {
-  const { opened, recovered } = pendingAlerts(state);
+  const { opened, ongoing, recovered } = pendingAlerts(state, new Date(now));
 
   if (opened.length) {
     const title = opened.length === 1 ? `Down: ${find(opened[0].key).name}` : `${opened.length} systems are down`;
     await send({ title, tone: "down", sections: opened.map((i) => outage(i, find(i.key), now)) });
     for (const i of opened) i.alerted = true;
+  }
+
+  if (ongoing.length) {
+    const title = ongoing.length === 1 ? `Still down: ${find(ongoing[0].key).name}` : `${ongoing.length} systems are still down`;
+    await send({ title, tone: "down", sections: ongoing.map((i) => outage(i, find(i.key), now)) });
+    for (const i of ongoing) i.remindedAt = now;
   }
 
   if (recovered.length) {

@@ -7,7 +7,7 @@ Mission control for my projects, at [status.danglorioso.com](https://status.dang
 1. The [Monitor workflow](.github/workflows/monitor.yml) runs on GitHub Actions every 5 minutes (GitHub may start it late). It loads each project, checks the page contains the right text, and retries failures three times.
 2. Results go into `status.json` on the `status-data` branch, which always holds one commit: 24 hours of samples, 90 days of daily totals, and the outage list.
 3. The page is static. Browsers read `status.json` from GitHub, so viewing it runs no Vercel functions.
-4. When something goes down or recovers, the workflow sends an email through [Resend](https://resend.com) and a phone push through [ntfy](https://ntfy.sh). If neither can be sent, the run fails, and GitHub emails the owner.
+4. When something goes down, stays down for a day, or recovers, the workflow sends an email through [Resend](https://resend.com) and a phone push through [ntfy](https://ntfy.sh). If neither can be sent, the run fails, and GitHub emails the owner.
 
 ## Add a project
 

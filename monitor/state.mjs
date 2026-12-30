@@ -76,11 +76,14 @@ export function applyResults(previous, results, now = new Date()) {
   };
 }
 
-/** Outages that still need an alert, and recoveries that still need a notice. */
-export function pendingAlerts(state) {
+/** Outages that still need an alert or a daily reminder, and recoveries that still need a notice. */
+export function pendingAlerts(state, now = new Date()) {
   const opened = state.incidents.filter((i) => !i.alerted && !i.end);
   const recovered = state.incidents.filter((i) => i.alerted && i.end && !i.recoveryAlerted);
-  return { opened, recovered };
+  const ongoing = state.incidents.filter(
+    (i) => i.alerted && !i.end && now.getTime() - Date.parse(i.remindedAt ?? i.start) >= DAY_MS,
+  );
+  return { opened, ongoing, recovered };
 }
 
 export function duration(startIso, endIso) {
