@@ -75,7 +75,7 @@ export default function MissionControl() {
     let headline = "Contacting monitor";
     if (!data && failed) headline = "Status data is unavailable";
     else if (stale) headline = "Checks have stalled";
-    else if (data) headline = good.length === monitored.length ? `All ${good.length} systems are go` : `${good.length} of ${monitored.length} systems are go`;
+    else if (data) headline = good.length === monitored.length ? "All systems operational" : `${good.length} of ${monitored.length} systems operational`;
 
     const health = !data || stale ? "unknown" : down.length ? "down" : slow.length ? "slow" : "up";
 

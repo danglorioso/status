@@ -157,7 +157,7 @@ footer nav { display: flex; gap: 1.25rem; }
 @media (max-width: 48rem) {
     .masthead { column-gap: 1.35rem; }
     .masthead img { width: 2.75rem; height: auto; }
-    .masthead h1 { font-size: clamp(1.125rem, 5.8vw, 2.25rem); }
+    .masthead h1 { font-size: clamp(0.9375rem, 5vw, 2.25rem); }
     .masthead :is(p, .checked) { grid-column: 1 / -1; min-height: 0; }
     .service { grid-template-columns: minmax(0, 1fr) auto; padding: 0.85rem 1rem; }
     .group { padding-inline: 1rem; }
