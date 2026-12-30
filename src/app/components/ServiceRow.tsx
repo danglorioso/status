@@ -15,25 +15,30 @@ interface ServiceRowProps {
 }
 
 function ServiceRow({ project, lamp, monitor, range, now }: ServiceRowProps) {
+    const every = project.check?.every;
     const { bars, percent } = useMemo(() => {
         if (!now) return { bars: [], percent: null };
         const all = buckets(monitor, range, now);
-        return { bars: range === "24h" ? all : condense(all, 2), percent: uptime(all) };
-    }, [monitor, range, now]);
+        // A bar covers half an hour, or an hour when checks are that far apart.
+        const joined = range === "90d" || (every ?? 0) > 30;
+        return { bars: joined ? condense(all, 2) : all, percent: uptime(all) };
+    }, [monitor, range, now, every]);
 
     const planned = lamp === "planned";
     const downFor = lamp === "down" && monitor && now ? ` for ${duration(now - Date.parse(monitor.since))}` : "";
 
     const ms = (lamp === "up" || lamp === "slow") && monitor?.ms ? `, ${monitor.ms.toLocaleString("en-US")} ms` : "";
 
+    const Heading = project.part ? "h4" : "h3";
+
     return (
         <li className="service" data-state={lamp}>
             <div>
-                <h3>
-                    {planned ? project.short : (
+                <Heading>
+                    {project.part ?? (planned ? project.short : (
                         <a href={project.url} target="_blank" rel="noopener noreferrer">{project.short}</a>
-                    )}
-                </h3>
+                    ))}
+                </Heading>
                 <p className="state">{lampLabel(lamp)}{downFor}{ms}</p>
             </div>
             {!planned && (

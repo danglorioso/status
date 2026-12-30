@@ -6,6 +6,7 @@ import { uptime, type Bucket } from "../lib/status";
 function describe(b: Bucket): string {
     const total = b.good + b.down;
     if (!total) return b.blocked ? "Couldn't verify" : "No checks";
+    if (total === 1) return b.down ? "Check failed" : b.slow ? "Check was slow" : "Check passed";
     if (b.down) return `${b.down} of ${total} checks failed`;
     return b.slow ? `${b.slow} of ${total} checks were slow` : `All ${total} checks passed`;
 }

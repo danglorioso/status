@@ -15,18 +15,19 @@ function describe(error) {
   return `Connection failed${code ? ` (${code})` : ""}`;
 }
 
-async function get(url) {
+async function get(url, redirect = "follow") {
   const started = performance.now();
   const res = await fetch(url, {
     headers: { "user-agent": USER_AGENT, "cache-control": "no-cache" },
+    redirect,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = await res.text();
   return { res, body, ms: Math.round(performance.now() - started) };
 }
 
-async function probeHttp({ url, asset, expect }) {
-  let reply = await get(url);
+async function probeHttp({ url, asset, expect, status }) {
+  let reply = await get(url, status ? "manual" : "follow");
   if (isChallenge(reply.res)) {
     // Cloudflare answered instead of the site. An image it leaves open still shows whether
     // the site is being served, and the changing query keeps the reply out of its cache.
@@ -39,11 +40,12 @@ async function probeHttp({ url, asset, expect }) {
       return down("Site files are not loading", reply.ms);
     }
     expect = null;
+    status = null;
   }
   const { res, body, ms } = reply;
-  if (!res.ok) return down(`HTTP ${res.status}`, ms);
+  if (status ? res.status !== status : !res.ok) return down(`HTTP ${res.status}`, ms);
   if (expect && !body.toLowerCase().includes(expect.toLowerCase())) {
-    return down(`Page loaded without the expected text "${expect}"`, ms);
+    return down(`Replied without the expected text ${JSON.stringify(expect)}`, ms);
   }
   return ms > SLOW_MS ? { state: "slow", ms, reason: `Took ${(ms / 1000).toFixed(1)} seconds` } : { state: "up", ms, reason: null };
 }

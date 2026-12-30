@@ -20,6 +20,13 @@ export const lampLabel = (lamp: Lamp) => LAMPS[lamp];
 
 const monitored = projects.filter((p) => !p.comingSoon);
 const ordered = [...monitored, ...projects.filter((p) => p.comingSoon)];
+/** Projects with several systems are listed together. */
+const sections = ordered.reduce<Project[][]>((all, p) => {
+    const last = all[all.length - 1];
+    if (p.group && last?.[0].group === p.group) last.push(p);
+    else all.push([p]);
+    return all;
+}, []);
 const list = new Intl.ListFormat("en-US");
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -95,6 +102,10 @@ export default function MissionControl() {
         [data],
     );
 
+    const row = (p: Project) => (
+        <ServiceRow key={p.key} project={p} lamp={lampOf(p)} monitor={data?.monitors[p.key]} range={range} now={now} />
+    );
+
     return (
         <main className="page">
             <header className="masthead">
@@ -123,16 +134,12 @@ export default function MissionControl() {
                     </div>
                 </div>
                 <ul className={`services${stale ? " is-stale" : ""}`}>
-                    {ordered.map((p) => (
-                        <ServiceRow
-                            key={p.key}
-                            project={p}
-                            lamp={lampOf(p)}
-                            monitor={data?.monitors[p.key]}
-                            range={range}
-                            now={now}
-                        />
-                    ))}
+                    {sections.map(([first, ...rest]) => first.group ? (
+                        <li key={first.group} className="group">
+                            <h3><a href={first.url} target="_blank" rel="noopener noreferrer">{first.group}</a></h3>
+                            <ul>{[first, ...rest].map(row)}</ul>
+                        </li>
+                    ) : row(first))}
                 </ul>
                 <ul className="legend">
                     <li data-key="good">Working</li>

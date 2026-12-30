@@ -109,7 +109,7 @@ export function condense(list: Bucket[], size: number): Bucket[] {
         const group = list.slice(i * size, (i + 1) * size);
         const sum = (pick: (b: Bucket) => number) => group.reduce((n, b) => n + pick(b), 0);
         return {
-            label: `${group[0].label} to ${group[group.length - 1].label}`,
+            label: `${group[0].label.split(" to ")[0]} to ${group[group.length - 1].label.split(" to ").pop()}`,
             good: sum((b) => b.good),
             slow: sum((b) => b.slow),
             down: sum((b) => b.down),

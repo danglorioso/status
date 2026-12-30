@@ -8,6 +8,14 @@ const KEEP_DAYS = 90;
 /** States: "up" | "slow" | "down" | "blocked" (a bot challenge hid the real answer). */
 export const emptyState = () => ({ version: 1, startedAt: null, generatedAt: null, monitors: {}, incidents: [] });
 
+/** True when the last check falls in an earlier period of `every` minutes, so each period gets one. */
+export const isDue = (every, monitor, now = new Date()) => {
+  if (!every || !monitor) return true;
+  const period = (time) => Math.floor(time / (every * 60_000));
+  return period(now.getTime()) !== period(Date.parse(monitor.checkedAt));
+};
+
+/** A result with state "skipped" leaves its project's history as it was. */
 export function applyResults(previous, results, now = new Date()) {
   const iso = now.toISOString();
   const today = iso.slice(0, 10);
@@ -17,6 +25,10 @@ export function applyResults(previous, results, now = new Date()) {
 
   for (const { key, state, ms = null, reason = null, at = iso } of results) {
     const before = previous.monitors[key];
+    if (state === "skipped") {
+      if (before) monitors[key] = before;
+      continue;
+    }
     const days = Object.fromEntries(
       Object.entries(before?.days ?? {}).filter(([day]) => day >= oldestDay).map(([day, d]) => [day, { ...d }]),
     );

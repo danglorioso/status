@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import { confirmedProbe, probe } from "./probe.mjs";
-import { applyResults, duration, emptyState, pendingAlerts } from "./state.mjs";
+import { applyResults, duration, emptyState, isDue, pendingAlerts } from "./state.mjs";
 
 const at = (minutes) => new Date(Date.parse("2026-01-10T00:00:00Z") + minutes * 60_000);
 const run = (state, minutes, result) => applyResults(state, [{ key: "a", ...result }], at(minutes));
@@ -45,6 +45,22 @@ test("private detail never reaches the published history", () => {
 test("removing a project ends its outage", () => {
   const s = applyResults(run(emptyState(), 0, { state: "down", reason: "x" }), [], at(5));
   assert.equal(s.incidents[0].end, at(5).toISOString());
+});
+
+test("a check with its own pace runs once per period", () => {
+  const { a } = run(emptyState(), 29, { state: "up", ms: 1 }).monitors;
+  assert.equal(isDue(undefined, a, at(29)), true);
+  assert.equal(isDue(30, undefined, at(29)), true);
+  assert.equal(isDue(30, a, at(29.5)), false);
+  assert.equal(isDue(30, a, at(31)), true);
+});
+
+test("a skipped check changes nothing and keeps an outage open", () => {
+  const before = run(emptyState(), 0, { state: "down", reason: "x" });
+  const after = run(before, 5, { state: "skipped" });
+  assert.deepEqual(after.monitors, before.monitors);
+  assert.deepEqual(after.incidents, before.incidents);
+  assert.deepEqual(run(emptyState(), 0, { state: "skipped" }).monitors, {});
 });
 
 test("durations", () => {

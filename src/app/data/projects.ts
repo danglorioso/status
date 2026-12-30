@@ -5,11 +5,21 @@ export interface Project {
     short: string;
     url: string;
     favicon?: string;
+    /** Project this belongs to, when a project has several systems. Keep its systems next to each other. */
+    group?: string;
+    /** Name of the system within its group. */
+    part?: string;
     /** Shown on the page but not monitored. */
     comingSoon?: boolean;
     description?: string;
     links?: { label: string; url: string }[];
     check?: {
+        /** Address to check when it differs from the one people visit. */
+        url?: string;
+        /** Minutes between checks, for addresses that cost something to call. Every run when omitted. */
+        every?: number;
+        /** Exact HTTP status a healthy reply has. Also makes a redirect count as a failure. */
+        status?: number;
         /** Text the page must contain to count as up. */
         expect?: string;
         /** Image on the same domain to load when Cloudflare challenges the monitor at the page itself. */
@@ -76,7 +86,9 @@ export const projects: Project[] = [
         name: 'METAR Decoder',
         url: 'https://metar.danglorioso.com',
         key: 'metar',
-        short: 'METAR Decoder',
+        short: 'METAR Decoder Website',
+        group: 'METAR Decoder',
+        part: 'Website',
         check: { expect: 'METAR' },
         favicon: 'https://metar.danglorioso.com/favicon.ico',
         description: 'Aviation weather tool that decodes METAR reports into human-readable format with hover-over tooltips.',
@@ -85,23 +97,55 @@ export const projects: Project[] = [
         ]
     },
     {
+        name: 'METAR Decoder Live Weather',
+        url: 'https://metar.danglorioso.com',
+        key: 'metar-weather',
+        short: 'METAR Decoder Live Weather',
+        group: 'METAR Decoder',
+        part: 'Live Weather',
+        check: { url: 'https://metar.danglorioso.com/api/fetchMetar?icao=KBOS', every: 30, expect: 'rawOb' }
+    },
+    {
         name: 'ParkQuest - National Park Tracker',
-        url: 'https://parkquest.danglorioso.com',
+        url: 'https://parkquest.me',
         key: 'parkquest',
-        short: 'ParkQuest',
+        short: 'ParkQuest Website',
+        group: 'ParkQuest',
+        part: 'Website',
         check: { expect: 'ParkQuest' },
-        favicon: 'https://parkquest.danglorioso.com/favicon.ico',
+        favicon: 'https://parkquest.me/favicon.ico',
         description: 'A web app for tracking the US National Parks you\'ve visited.',
         links: [
-            { label: 'Sign up for free', url: 'https://parkquest.danglorioso.com' },
-            { label: 'Learn more', url: 'https://parkquest.danglorioso.com/#about'}
+            { label: 'Sign up for free', url: 'https://parkquest.me' },
+            { label: 'Learn more', url: 'https://parkquest.me/#about'}
         ]
+    },
+    // A signed-out request must be answered 401 by the API itself. The app loses its sign-in on a redirect.
+    {
+        name: 'ParkQuest iPhone App',
+        url: 'https://parkquest.me',
+        key: 'parkquest-app',
+        short: 'ParkQuest iPhone App',
+        group: 'ParkQuest',
+        part: 'iPhone App',
+        check: { url: 'https://www.parkquest.me/api/feed', every: 30, status: 401, expect: 'Unauthorized' }
+    },
+    {
+        name: 'ParkQuest Sign-in',
+        url: 'https://parkquest.me',
+        key: 'parkquest-signin',
+        short: 'ParkQuest Sign-in',
+        group: 'ParkQuest',
+        part: 'Sign-in',
+        check: { url: 'https://clerk.parkquest.me/v1/environment', expect: 'auth_config' }
     },
     {
         name: 'ADS-B Live Flight Map',
         url: 'https://flights.danglorioso.com',
         key: 'flights',
         short: 'Flight Map',
+        group: 'Flight Tracker',
+        part: 'Live Map',
         check: { expect: 'ADS-B' },
         favicon: 'https://flights.danglorioso.com/favicon.ico',
         description: 'A self-hosted real-time ADS-B flight tracking system that runs on a Raspberry Pi, decodes aircraft broadcast signals, and streams live telemetry data to a browser-based interactive map via WebSocket.',
@@ -115,6 +159,8 @@ export const projects: Project[] = [
         url: 'https://flights.danglorioso.com',
         key: 'receivers',
         short: 'Flight Receivers',
+        group: 'Flight Tracker',
+        part: 'Receivers',
         check: { feeds: ['wss://kaye1.danglorioso.com', 'wss://kbos169.danglorioso.com'] },
         description: 'Receivers that stream live aircraft positions to the flight map. Counts as up only when all of them are sending data.',
         links: [
@@ -125,7 +171,9 @@ export const projects: Project[] = [
         name: 'Logbook - Digital Flight Simulator Log',
         url: 'https://logbook.danglorioso.com',
         key: 'logbook',
-        short: 'Logbook',
+        short: 'Logbook Website',
+        group: 'Logbook',
+        part: 'Website',
         check: { expect: 'Logbook' },
         favicon: 'https://logbook.danglorioso.com/favicon.ico',
         description: 'A social network for flight sim enthusiasts to share their flights with other pilots',
@@ -134,6 +182,24 @@ export const projects: Project[] = [
             { label: 'View Public Flights', url: 'https://logbook.danglorioso.com/public' },
             { label: 'Sign up for free', url: 'https://logbook.danglorioso.com/register' }
         ]
+    },
+    {
+        name: 'Logbook Flight Log',
+        url: 'https://logbook.danglorioso.com',
+        key: 'logbook-api',
+        short: 'Logbook Flight Log',
+        group: 'Logbook',
+        part: 'Flight Log',
+        check: { url: 'https://logbook.danglorioso.com/api/flights', every: 60, status: 401, expect: 'Unauthorized' }
+    },
+    {
+        name: 'Logbook Sign-in',
+        url: 'https://logbook.danglorioso.com',
+        key: 'logbook-signin',
+        short: 'Logbook Sign-in',
+        group: 'Logbook',
+        part: 'Sign-in',
+        check: { url: 'https://optimal-crane-6.clerk.accounts.dev/v1/environment', expect: 'auth_config' }
     },
     {
         name: 'Scott Glorioso Site',
@@ -201,13 +267,24 @@ export const projects: Project[] = [
         name: 'Lyrics - Hooked On',
         url: 'https://lyrics.danglorioso.com',
         key: 'lyrics',
-        short: 'Lyrics',
+        short: 'Lyrics Website',
+        group: 'Lyrics',
+        part: 'Website',
         check: { expect: 'Lyric Search' },
         favicon: 'https://lyrics.danglorioso.com/favicon.ico',
         description: 'Lyric search tool that lets you select an artist and search for specific keywords across their entire discography.',
         links: [
             { label: 'Visit project', url: 'https://lyrics.danglorioso.com' }
         ]
+    },
+    {
+        name: 'Lyrics Search',
+        url: 'https://lyrics.danglorioso.com',
+        key: 'lyrics-search',
+        short: 'Lyrics Search',
+        group: 'Lyrics',
+        part: 'Search',
+        check: { url: 'https://lyrics.danglorioso.com/api/search-genius?q=beatles', every: 60, expect: '"hits"' }
     },
     {
         name: 'Departure Board',
