@@ -172,6 +172,19 @@ export const projects: Project[] = [
         ]
     },
     {
+        name: 'Contrails - 3D Flight Map',
+        url: 'https://contrails.danglorioso.com',
+        key: 'contrails',
+        short: 'Contrails',
+        check: { expect: 'Contrails' },
+        favicon: 'https://contrails.danglorioso.com/favicon.ico',
+        description: 'A 3D map of all the flights I\'ve taken.',
+        links: [
+            { label: 'View Map', url: 'https://contrails.danglorioso.com' },
+            { label: 'Source Code', url: 'https://github.com/danglorioso/contrails' }
+        ]
+    },
+    {
         name: 'Logbook - Digital Flight Simulator Log',
         url: 'https://logbook.danglorioso.com',
         key: 'logbook',
