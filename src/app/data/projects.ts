@@ -11,6 +11,8 @@ export interface Project {
     part?: string;
     /** Shown on the page but not monitored. */
     comingSoon?: boolean;
+    /** Neither shown nor monitored. */
+    disabled?: boolean;
     description?: string;
     links?: { label: string; url: string }[];
     check?: {
@@ -22,6 +24,8 @@ export interface Project {
         status?: number;
         /** Text the page must contain to count as up. */
         expect?: string;
+        /** Text that means the reply is broken even though it arrived. */
+        reject?: string;
         /** Image on the same domain to load when Cloudflare challenges the monitor at the page itself. */
         asset?: string;
         /** Live feeds to check instead of `url`. All must send data. Failures never say which one. */
@@ -252,6 +256,82 @@ export const projects: Project[] = [
         ]
     },
     {
+        name: 'Tally - Receipt Splitter',
+        url: 'https://tally.danglorioso.com',
+        key: 'tally',
+        short: 'Tally',
+        check: { expect: 'Receipt Splitter' },
+        favicon: 'https://tally.danglorioso.com/favicon.ico',
+        description: 'A receipt and expense splitter that reads uploaded receipts with OCR.',
+        links: [
+            { label: 'Split a Receipt', url: 'https://tally.danglorioso.com' },
+            { label: 'Source Code', url: 'https://github.com/danglorioso/tally' }
+        ]
+    },
+    {
+        name: 'TA Grading Assignment Generator',
+        url: 'https://ta.danglorioso.com',
+        key: 'ta-grading',
+        short: 'TA Grading',
+        check: { expect: 'Grading Assignment Generator' },
+        favicon: 'https://ta.danglorioso.com/favicon.ico',
+        description: 'Splits student submissions fairly among a group of graders. Built while leading grading for CS 160 Algorithms at Tufts.',
+        links: [
+            { label: 'Generate Assignments', url: 'https://ta.danglorioso.com' },
+            { label: 'Source Code', url: 'https://github.com/danglorioso/ta-grading' }
+        ]
+    },
+    {
+        name: 'JumboCode Rankings',
+        url: 'https://jumbocode.danglorioso.com',
+        key: 'jumbocode',
+        short: 'JumboCode Rankings Website',
+        group: 'JumboCode Rankings',
+        part: 'Website',
+        check: { expect: 'JumboCode Team Compare' },
+        favicon: 'https://jumbocode.danglorioso.com/favicon.ico',
+        description: 'Ranks the 2025-2026 JumboCode teams by their contributions on GitHub.',
+        links: [
+            { label: 'View Rankings', url: 'https://jumbocode.danglorioso.com' },
+            { label: 'Source Code', url: 'https://github.com/danglorioso/jc-mog' }
+        ]
+    },
+    // Teams whose count can't be read are reported as 0 in an otherwise normal reply.
+    {
+        name: 'JumboCode Rankings Team Counts',
+        url: 'https://jumbocode.danglorioso.com',
+        key: 'jumbocode-counts',
+        short: 'JumboCode Team Counts',
+        group: 'JumboCode Rankings',
+        part: 'Team Counts',
+        check: { url: 'https://jumbocode.danglorioso.com/api/commits', every: 60, expect: '"commits":', reject: '"commits":0' }
+    },
+    // The TV app's server, which has no page of its own. Without the app's token it must answer 401.
+    {
+        name: 'Fantasy Scoreboard',
+        url: 'https://github.com/danglorioso/fantasy-scoreboard',
+        key: 'fantasy',
+        short: 'Fantasy Scoreboard',
+        check: { url: 'https://fantasy.danglorioso.com/espn/check', every: 30, status: 401, expect: 'bad token' },
+        description: 'A floating TV scoreboard for live fantasy football scores.',
+        links: [
+            { label: 'Source Code', url: 'https://github.com/danglorioso/fantasy-scoreboard' }
+        ]
+    },
+    // Loading the start page is free of side effects. Only its button creates a demo database.
+    {
+        name: 'Massachusetts History Day Dashboard Demo',
+        url: 'https://mhd.danglorioso.com',
+        key: 'mhd',
+        short: 'MHD Dashboard Demo',
+        check: { url: 'https://mhd.danglorioso.com/demo/start', every: 30, expect: 'Massachusetts History Day' },
+        favicon: 'https://mhd.danglorioso.com/favicon.png',
+        description: 'Demo of the Massachusetts History Day data dashboard, built with JumboCode.',
+        links: [
+            { label: 'Try the Demo', url: 'https://mhd.danglorioso.com' }
+        ]
+    },
+    {
         name: 'Track Record Upload',
         url: 'https://track.danglorioso.com',
         key: 'track',
@@ -267,6 +347,7 @@ export const projects: Project[] = [
         name: 'Lyrics - Hooked On',
         url: 'https://lyrics.danglorioso.com',
         key: 'lyrics',
+        disabled: true,
         short: 'Lyrics Website',
         group: 'Lyrics',
         part: 'Website',
@@ -281,6 +362,7 @@ export const projects: Project[] = [
         name: 'Lyrics Search',
         url: 'https://lyrics.danglorioso.com',
         key: 'lyrics-search',
+        disabled: true,
         short: 'Lyrics Search',
         group: 'Lyrics',
         part: 'Search',

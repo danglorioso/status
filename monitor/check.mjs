@@ -9,7 +9,7 @@ import { applyResults, emptyState, isDue } from "./state.mjs";
 const file = process.argv[2];
 if (!file) throw new Error("Pass the path of the history file");
 
-const monitored = projects.filter((p) => !p.comingSoon);
+const monitored = projects.filter((p) => !p.comingSoon && !p.disabled);
 const find = (key) => {
   const project = projects.find((p) => p.key === key);
   return { name: project?.short ?? key, url: project?.url, detail: results.find((r) => r.key === key)?.detail };

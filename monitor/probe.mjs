@@ -26,7 +26,7 @@ async function get(url, redirect = "follow") {
   return { res, body, ms: Math.round(performance.now() - started) };
 }
 
-async function probeHttp({ url, asset, expect, status }) {
+async function probeHttp({ url, asset, expect, reject, status }) {
   let reply = await get(url, status ? "manual" : "follow");
   if (isChallenge(reply.res)) {
     // Cloudflare answered instead of the site. An image it leaves open still shows whether
@@ -40,6 +40,7 @@ async function probeHttp({ url, asset, expect, status }) {
       return down("Site files are not loading", reply.ms);
     }
     expect = null;
+    reject = null;
     status = null;
   }
   const { res, body, ms } = reply;
@@ -47,6 +48,7 @@ async function probeHttp({ url, asset, expect, status }) {
   if (expect && !body.toLowerCase().includes(expect.toLowerCase())) {
     return down(`Replied without the expected text ${JSON.stringify(expect)}`, ms);
   }
+  if (reject && body.toLowerCase().includes(reject.toLowerCase())) return down("Replied, but data is missing", ms);
   return ms > SLOW_MS ? { state: "slow", ms, reason: `Took ${(ms / 1000).toFixed(1)} seconds` } : { state: "up", ms, reason: null };
 }
 

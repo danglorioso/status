@@ -21,6 +21,11 @@ const check = async (path, options) => {
   return [state, reason];
 };
 
+test("a page is down when it holds text a healthy reply never has", async () => {
+  assert.deepEqual(await check("/", { reject: "welcome" }), ["down", "Replied, but data is missing"]);
+  assert.deepEqual(await check("/", { reject: "Goodbye" }), ["up", null]);
+});
+
 test("a page is up when it holds the expected text", async () => {
   assert.deepEqual(await check("/", { expect: "welcome" }), ["up", null]);
   assert.deepEqual(await check("/", { expect: "Goodbye" }), ["down", 'Replied without the expected text "Goodbye"']);

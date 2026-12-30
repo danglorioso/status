@@ -18,8 +18,8 @@ const LAMPS = {
 export type Lamp = keyof typeof LAMPS;
 export const lampLabel = (lamp: Lamp) => LAMPS[lamp];
 
-const monitored = projects.filter((p) => !p.comingSoon);
-const ordered = [...monitored, ...projects.filter((p) => p.comingSoon)];
+const monitored = projects.filter((p) => !p.comingSoon && !p.disabled);
+const ordered = [...monitored, ...projects.filter((p) => p.comingSoon && !p.disabled)];
 /** Projects with several systems are listed together. */
 const sections = ordered.reduce<Project[][]>((all, p) => {
     const last = all[all.length - 1];
