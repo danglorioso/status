@@ -11,13 +11,13 @@ Mission control for my projects, at [status.danglorioso.com](https://status.dang
 
 ## Add a project
 
-Add it to [`src/app/data/projects.ts`](src/app/data/projects.ts). `check.expect` is text the page must contain, and `check.reject` is text it must not contain. `check.asset` is an image on the same domain to load instead when Cloudflare challenges the monitor at the page. `check.url` checks an address other than the one people visit, and `check.status` is the exact status a healthy reply has (for example 401 from an API that needs sign-in). `check.every` spaces out checks that call a serverless function; while such a system is down it is still checked every run, so recovery is noticed quickly. `check.feeds` lists `wss://` feeds reported as one system: up only if every feed sends data, and a failure never says which. `disabled: true` hides a project and stops its checks; its uptime history is dropped on the next run.
+Add it to [`src/app/data/projects.ts`](src/app/data/projects.ts). `check.expect` is text the page must contain, and `check.reject` is text it must not contain. `check.asset` is an image on the same domain to load instead when Cloudflare challenges the monitor at the page. `check.url` checks an address other than the one people visit, and `check.status` is the exact status a healthy reply has (for example 401 from an API that needs sign-in). `check.every` spaces out checks that call a serverless function; while such a system is down it is still checked every run, so recovery is noticed quickly. `check.feeds` lists `wss://` feeds reported as one system: up only if every feed sends data, and a failure never says which. The [trigger](#trigger) checks them, so deploy it again after changing them. `disabled: true` hides a project and stops its checks; its uptime history is dropped on the next run.
 
 Give systems of one project the same `group`, a `part` name each, and keep them next to each other. Check addresses that skip the project's database: a check every 5 minutes would keep a sleeping database awake and billed.
 
 ## Trigger
 
-GitHub's scheduler can be late or skip runs, so a small Cloudflare Worker in [`trigger`](trigger) starts the workflow every 5 minutes. It needs a fine-grained GitHub token limited to this repository, with read and write access to Actions only.
+GitHub's scheduler can be late or skip runs, so a small Cloudflare Worker in [`trigger`](trigger) starts the workflow every 5 minutes. It first checks the live feeds, because Cloudflare's bot protection challenges the monitor there, and passes the result along. Its private logs name the feed that failed. It needs a fine-grained GitHub token limited to this repository, with read and write access to Actions only.
 
 ```bash
 cd trigger
@@ -43,10 +43,6 @@ gh secret set NTFY_TOPIC
 ```
 
 Send a sample outage alert with `gh workflow run monitor.yml -f test_alert=true`.
-
-## Feeds behind Cloudflare
-
-Cloudflare may challenge the monitor at the `check.feeds` addresses. Set `gh secret set MONITOR_KEY` to a long random value, which is sent to those feeds as `x-monitor-key`, and add a Cloudflare rule that skips bot checks when a request to them carries it.
 
 ## Develop
 

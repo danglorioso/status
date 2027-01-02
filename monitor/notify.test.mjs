@@ -83,9 +83,9 @@ test("an alert that no channel delivers is retried", async () => {
 
 test("an outage alert says what, why, since when and for how long", async () => {
   const state = { incidents: [{ ...incident("a"), lastUp: "2026-01-09T23:55:00Z", reason: "<b>bad</b>" }] };
-  await sendAlerts(state, (key) => ({ ...name(key), detail: "KBOS169 (HTTP 530)" }), "2026-01-10T00:02:00Z");
+  await sendAlerts(state, name, "2026-01-10T00:02:00Z");
   assert.equal(emails[0].text, [
-    "Down: A", "New status: Down", "Problem: <b>bad</b>", "Affected: KBOS169 (HTTP 530)",
+    "Down: A", "New status: Down", "Problem: <b>bad</b>",
     "Down since: Fri, Jan 9, 7:00:00 PM EST", "Down for: 2 min",
     "Last working check: Fri, Jan 9, 6:55:00 PM EST", "Site: https://a.example.com", "Reference: a-1",
     "", "Status page: https://status.danglorioso.com",

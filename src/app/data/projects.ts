@@ -28,7 +28,7 @@ export interface Project {
         reject?: string;
         /** Image on the same domain to load when Cloudflare challenges the monitor at the page itself. */
         asset?: string;
-        /** Live feeds to check instead of `url`. All must send data. Failures never say which one. */
+        /** Live feeds the trigger checks instead of `url`. All must send data. Failures never say which one. */
         feeds?: string[];
     };
 }

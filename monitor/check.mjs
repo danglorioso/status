@@ -2,6 +2,7 @@
 // Checks every project, updates the history file in place, then sends any alerts.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { projects } from "../src/app/data/projects.ts";
+import { feedResult } from "./feeds.mjs";
 import { sendAlerts, sendTestAlert } from "./notify.mjs";
 import { confirmedProbe, hasNetwork } from "./probe.mjs";
 import { applyResults, emptyState, isDue } from "./state.mjs";
@@ -12,7 +13,7 @@ if (!file) throw new Error("Pass the path of the history file");
 const monitored = projects.filter((p) => !p.comingSoon && !p.disabled);
 const find = (key) => {
   const project = projects.find((p) => p.key === key);
-  return { name: project?.short ?? key, url: project?.url, detail: results.find((r) => r.key === key)?.detail };
+  return { name: project?.short ?? key, url: project?.url };
 };
 
 const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : emptyState();
@@ -20,6 +21,7 @@ const previous = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : emp
 async function check(project) {
   const { key, url } = project;
   const last = previous.monitors[key];
+  if (project.check?.feeds) return { key, ...feedResult(process.env.FEEDS, last) };
   const due = isDue(project.check?.every, last);
   if (!due && last.state !== "down") return { key, state: "skipped" };
   const result = await confirmedProbe({ url, ...project.check });

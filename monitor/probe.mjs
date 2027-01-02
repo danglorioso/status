@@ -15,16 +15,10 @@ function describe(error) {
   return `Connection failed${code ? ` (${code})` : ""}`;
 }
 
-/** Lets Cloudflare recognise the monitor at the feeds. Secret, so it is sent nowhere else and never logged. */
-const feedHeaders = () => ({
-  "user-agent": USER_AGENT,
-  ...(process.env.MONITOR_KEY && { "x-monitor-key": process.env.MONITOR_KEY }),
-});
-
-async function get(url, redirect = "follow", headers = {}) {
+async function get(url, redirect = "follow") {
   const started = performance.now();
   const res = await fetch(url, {
-    headers: { "user-agent": USER_AGENT, "cache-control": "no-cache", ...headers },
+    headers: { "user-agent": USER_AGENT, "cache-control": "no-cache" },
     redirect,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -58,53 +52,9 @@ async function probeHttp({ url, asset, expect, reject, status }) {
   return ms > SLOW_MS ? { state: "slow", ms, reason: `Took ${(ms / 1000).toFixed(1)} seconds` } : { state: "up", ms, reason: null };
 }
 
-/** A live feed is only up if it sends a message. */
-async function probeFeed(url) {
-  // A followed redirect would carry the key to wherever it leads.
-  const { res } = await get(url.replace(/^ws/, "http"), "manual", feedHeaders());
-  if (isChallenge(res)) return { state: "blocked", ms: null, reason: "Automated checks are blocked" };
-  if (res.status >= 500) return down(`HTTP ${res.status}`);
-
-  return new Promise((resolve) => {
-    const started = performance.now();
-    const socket = new WebSocket(url, { headers: feedHeaders() });
-    let opened = false;
-    let settled = false;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      if (opened) socket.close();
-      resolve(result);
-    };
-    const timer = setTimeout(
-      () => finish(down(opened ? "Connected, but no data arrived" : "Connection timed out")),
-      TIMEOUT_MS,
-    );
-    socket.addEventListener("open", () => { opened = true; });
-    socket.addEventListener("message", () => finish({ state: "up", ms: Math.round(performance.now() - started), reason: null }));
-    socket.addEventListener("error", () => finish(down("Feed refused the connection")));
-    socket.addEventListener("close", () => finish(down("Feed closed the connection")));
-  });
-}
-
-/**
- * Reports a group as one system. Which member failed goes only in `detail`, which is used in the
- * private alert and must never be logged or published.
- */
-async function probeFeeds(urls) {
-  const results = await Promise.all(urls.map((url) => probeFeed(url).catch(() => down("Unreachable"))));
-  const detail = results
-    .flatMap((r, n) => (r.state === "down" ? [`${new URL(urls[n]).hostname.split(".")[0].toUpperCase()} (${r.reason})`] : []))
-    .join(", ");
-  if (detail) return { ...down("One or more receivers are down"), detail };
-  if (results.some((r) => r.state === "blocked")) return { state: "blocked", ms: null, reason: "Automated checks are blocked" };
-  return { state: "up", ms: Math.max(...results.map((r) => r.ms)), reason: null };
-}
-
 export async function probe(check) {
   try {
-    return check.feeds ? await probeFeeds(check.feeds) : await probeHttp(check);
+    return await probeHttp(check);
   } catch (error) {
     return down(describe(error));
   }

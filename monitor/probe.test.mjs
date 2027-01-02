@@ -5,18 +5,11 @@ import { probe } from "./probe.mjs";
 
 let server;
 let base;
-const seen = [];
 before(async () => {
   server = createServer((req, res) => {
-    seen.push([req.url, req.headers.upgrade ?? "page", req.headers["x-monitor-key"]]);
-    if (req.url === "/feed-moved") return res.writeHead(302, { location: "/elsewhere" }).end();
     if (req.url === "/moved") return res.writeHead(308, { location: "/private" }).end();
     if (req.url === "/private") return res.writeHead(401).end('{"error":"Unauthorized"}');
     res.end("Welcome");
-  });
-  server.on("upgrade", (req, socket) => {
-    seen.push([req.url, req.headers.upgrade, req.headers["x-monitor-key"]]);
-    socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -44,18 +37,4 @@ test("a private API is up only when it gives the exact status itself", async () 
   assert.deepEqual(await check("/private", signedOut), ["up", null]);
   assert.deepEqual(await check("/moved", signedOut), ["down", "HTTP 308"]);
   assert.deepEqual(await check("/", signedOut), ["down", "HTTP 200"]);
-});
-
-test("the monitor key goes only to the feeds, and never follows a redirect", async (t) => {
-  process.env.MONITOR_KEY = "test-key";
-  t.after(() => delete process.env.MONITOR_KEY);
-  seen.length = 0;
-  await probe({ url: `${base}/` });
-  const result = await probe({ feeds: [`${base.replace("http", "ws")}/feed-moved`] });
-  assert.deepEqual(seen, [
-    ["/", "page", undefined],
-    ["/feed-moved", "page", "test-key"],
-    ["/feed-moved", "websocket", "test-key"],
-  ]);
-  assert.ok(!JSON.stringify(result).includes("test-key"));
 });

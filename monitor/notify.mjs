@@ -64,7 +64,6 @@ const outage = (i, project, now) =>
   section(`Down: ${project.name}`, [
     ["New status", "Down"],
     ["Problem", i.reason],
-    ["Affected", project.detail],
     ["Down since", time(i.start)],
     ["Down for", duration(i.start, now)],
     ["Last working check", i.lastUp && time(i.lastUp)],
@@ -85,7 +84,7 @@ const recovery = (i, project) =>
 
 /**
  * Marks each outage only after its alert is sent, so anything that fails is retried on the next run.
- * `find` returns the { name, url, detail } of a project key. `detail` is private to the alert.
+ * `find` returns the { name, url } of a project key.
  */
 export async function sendAlerts(state, find, now = new Date().toISOString()) {
   const { opened, ongoing, recovered } = pendingAlerts(state, new Date(now));
@@ -113,7 +112,7 @@ export async function sendAlerts(state, find, now = new Date().toISOString()) {
 export function sendTestAlert(now = new Date()) {
   const ago = (minutes) => new Date(now.getTime() - minutes * 60_000).toISOString();
   const sample = { id: "sample", reason: "Sample only: HTTP 503", start: ago(12), lastUp: ago(17) };
-  const project = { name: "Sample Project", url: PAGE, detail: "Sample only: nothing is really down" };
+  const project = { name: "Sample Project", url: PAGE };
   return send({
     title: "Sample outage, nothing is down",
     tone: "down",

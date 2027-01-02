@@ -10,6 +10,9 @@ on:
         description: Send a sample outage alert
         type: boolean
         default: false
+      feeds:
+        description: State of the live feeds, filled in by the trigger
+        type: string
 
 permissions:
   contents: write # publish status.json to the status-data branch
@@ -50,7 +53,7 @@ jobs:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          MONITOR_KEY: ${{ secrets.MONITOR_KEY }}
+          FEEDS: ${{ inputs.feeds }}
           TEST_ALERT: ${{ inputs.test_alert }}
         run: node monitor/check.mjs data/status.json
 
