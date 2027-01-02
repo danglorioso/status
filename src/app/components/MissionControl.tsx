@@ -90,7 +90,7 @@ export default function MissionControl() {
             slow.length ? `Responding slowly: ${list.format(slow.map((p) => p.short))}.` : "",
             blocked.length ? `${count(blocked.length, "system")} can't be verified.` : "",
             failed ? "The latest refresh failed." : "",
-        ].filter(Boolean).join(" ") || "Every project is responding normally.";
+        ].filter(Boolean).join(" ");
     }
 
     useEffect(() => {
@@ -116,7 +116,7 @@ export default function MissionControl() {
                 </a>
                 <div role="status">
                     <h1><span className="light" data-state={health} aria-hidden="true" />{headline}</h1>
-                    <p>{loading ? <span className="skeleton" aria-hidden="true" /> : summary}</p>
+                    {summary && <p>{summary}</p>}
                 </div>
                 {loading && <p className="checked" aria-hidden="true"><span className="skeleton" /></p>}
                 {age !== null && !stale && (

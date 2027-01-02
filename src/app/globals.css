@@ -38,18 +38,16 @@ a:hover { text-decoration-color: currentColor; }
     gap: clamp(1.75rem, 3vw, 2.25rem);
 }
 
-/* Monogram and headline share the first line. The summary and last check share the second. */
-.masthead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem 2.5rem; }
+/* Monogram and headline share the first line. Details sit right-aligned below. */
+.masthead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.35rem 1.35rem; text-align: right; }
 .masthead img { filter: invert(1); }
 .masthead > div { display: contents; }
-.masthead h1 { grid-column: 2 / -1; }
-.masthead h1 { font-size: clamp(1.625rem, 3.6vw, 2.625rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.masthead h1 { font-size: clamp(0.9375rem, 5vw, 1.625rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
 .light { display: inline-block; width: 0.36em; height: 0.36em; margin-right: 0.26em; vertical-align: 0.17em; border-radius: 50%; background: var(--blocked); }
 .light[data-state="up"] { background: var(--go); box-shadow: 0 0 0.5em rgb(53 208 154 / 0.7); }
 .light[data-state="slow"] { background: var(--slow); }
 .light[data-state="down"] { background: var(--down); box-shadow: 0 0 0.5em rgb(255 122 89 / 0.7); }
-.masthead p { grid-column: 1 / 3; color: var(--ink-soft); font-size: 0.9375rem; min-height: 1.55em; }
-.masthead .checked { grid-column: 3; align-self: start; }
+.masthead p { grid-column: 1 / -1; color: var(--ink-soft); font-size: 0.875rem; min-height: 1.55em; }
 
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem 1rem; margin-bottom: 0.75rem; min-height: 2.25rem; }
 .section-head h2 { font-size: 1rem; font-weight: 500; }
@@ -155,10 +153,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1r
 footer nav { display: flex; gap: 1.25rem; }
 
 @media (max-width: 48rem) {
-    .masthead { column-gap: 1.35rem; }
     .masthead img { width: 2.75rem; height: auto; }
-    .masthead h1 { font-size: clamp(0.9375rem, 5vw, 2.25rem); }
-    .masthead :is(p, .checked) { grid-column: 1 / -1; min-height: 0; }
     .service { grid-template-columns: minmax(0, 1fr) auto; padding: 0.85rem 1rem; }
     .group { padding-inline: 1rem; }
     .bars { grid-row: 2; grid-column: 1 / -1; }
