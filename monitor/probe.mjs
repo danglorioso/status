@@ -15,10 +15,16 @@ function describe(error) {
   return `Connection failed${code ? ` (${code})` : ""}`;
 }
 
-async function get(url, redirect = "follow") {
+/** Lets Cloudflare recognise the monitor at the feeds. Secret, so it is sent nowhere else and never logged. */
+const feedHeaders = () => ({
+  "user-agent": USER_AGENT,
+  ...(process.env.MONITOR_KEY && { "x-monitor-key": process.env.MONITOR_KEY }),
+});
+
+async function get(url, redirect = "follow", headers = {}) {
   const started = performance.now();
   const res = await fetch(url, {
-    headers: { "user-agent": USER_AGENT, "cache-control": "no-cache" },
+    headers: { "user-agent": USER_AGENT, "cache-control": "no-cache", ...headers },
     redirect,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -54,13 +60,14 @@ async function probeHttp({ url, asset, expect, reject, status }) {
 
 /** A live feed is only up if it sends a message. */
 async function probeFeed(url) {
-  const { res } = await get(url.replace(/^ws/, "http"));
+  // A followed redirect would carry the key to wherever it leads.
+  const { res } = await get(url.replace(/^ws/, "http"), "manual", feedHeaders());
   if (isChallenge(res)) return { state: "blocked", ms: null, reason: "Automated checks are blocked" };
   if (res.status >= 500) return down(`HTTP ${res.status}`);
 
   return new Promise((resolve) => {
     const started = performance.now();
-    const socket = new WebSocket(url, { headers: { "user-agent": USER_AGENT } });
+    const socket = new WebSocket(url, { headers: feedHeaders() });
     let opened = false;
     let settled = false;
     const finish = (result) => {

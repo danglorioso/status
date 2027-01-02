@@ -50,6 +50,7 @@ jobs:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
           ALERT_FROM: ${{ secrets.ALERT_FROM }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          MONITOR_KEY: ${{ secrets.MONITOR_KEY }}
           TEST_ALERT: ${{ inputs.test_alert }}
         run: node monitor/check.mjs data/status.json
 

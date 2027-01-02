@@ -44,6 +44,10 @@ gh secret set NTFY_TOPIC
 
 Send a sample outage alert with `gh workflow run monitor.yml -f test_alert=true`.
 
+## Feeds behind Cloudflare
+
+Cloudflare may challenge the monitor at the `check.feeds` addresses. Set `gh secret set MONITOR_KEY` to a long random value, which is sent to those feeds as `x-monitor-key`, and add a Cloudflare rule that skips bot checks when a request to them carries it.
+
 ## Develop
 
 ```bash
